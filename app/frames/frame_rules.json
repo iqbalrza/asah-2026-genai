@@ -1,0 +1,45 @@
+{
+  "version": "2026-12-06-sementara",
+  "source": "Aturan umum padu-padan frame & bentuk wajah (panduan stylist optik). SEMENTARA - akan diganti tabel dari tim Data Science setelah disetujui pemilik toko.",
+  "score_legend": {"2": "sangat cocok", "1": "cocok", "0": "netral", "-1": "sebaiknya dihindari"},
+  "styles": {
+    "rectangle": "Persegi panjang",
+    "square": "Kotak tegas",
+    "wayfarer": "Wayfarer",
+    "browline": "Browline (tebal di atas)",
+    "geometric": "Geometris (heksagon/oktagon)",
+    "round": "Bulat",
+    "oval": "Oval",
+    "aviator": "Aviator",
+    "cat_eye": "Cat-eye",
+    "rimless": "Rimless / semi-rimless",
+    "oversized": "Oversized"
+  },
+  "shapes": {
+    "Round": {
+      "reason": "Wajah bulat terlihat lebih tegas dengan frame bersudut yang memberi kesan lebih panjang.",
+      "scores": {"rectangle": 2, "square": 2, "wayfarer": 2, "browline": 1, "geometric": 1, "cat_eye": 1,
+                 "aviator": 0, "oval": 0, "rimless": 0, "oversized": 0, "round": -1}
+    },
+    "Oval": {
+      "reason": "Wajah oval proporsional sehingga cocok dengan hampir semua frame; frame yang lebih lebar dari wajah menjaga keseimbangannya.",
+      "scores": {"square": 2, "rectangle": 2, "wayfarer": 2, "aviator": 2, "geometric": 1, "round": 1,
+                 "cat_eye": 1, "browline": 1, "rimless": 1, "oval": 1, "oversized": 0}
+    },
+    "Square": {
+      "reason": "Rahang yang tegas diseimbangkan oleh frame bulat atau melengkung yang melembutkan sudut wajah.",
+      "scores": {"round": 2, "oval": 2, "aviator": 2, "cat_eye": 1, "rimless": 1, "browline": 0,
+                 "wayfarer": 0, "oversized": 0, "geometric": -1, "rectangle": -1, "square": -1}
+    },
+    "Heart": {
+      "reason": "Dahi lebar dan dagu runcing cocok dengan frame ringan atau melebar di bawah, bukan frame yang berat di atas.",
+      "scores": {"oval": 2, "aviator": 2, "rimless": 2, "round": 1, "rectangle": 1, "cat_eye": 0,
+                 "wayfarer": 0, "square": 0, "geometric": 0, "browline": -1, "oversized": -1}
+    },
+    "Oblong": {
+      "reason": "Wajah panjang terlihat lebih seimbang dengan frame yang tinggi dan lebar sehingga memotong panjang wajah.",
+      "scores": {"oversized": 2, "square": 2, "wayfarer": 2, "aviator": 1, "round": 1, "browline": 1,
+                 "geometric": 1, "cat_eye": 0, "oval": 0, "rectangle": -1, "rimless": -1}
+    }
+  }
+}

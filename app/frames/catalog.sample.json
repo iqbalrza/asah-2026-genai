@@ -1,0 +1,17 @@
+{
+  "note": "CONTOH katalog fiktif untuk pengujian. Ganti dengan katalog asli toko (format sama) lewat CATALOG_PATH.",
+  "products": [
+    {"id": "FR-001", "name": "Frame Kotak Hitam Doff", "style": "square", "material": "acetate", "price": 185000},
+    {"id": "FR-002", "name": "Frame Persegi Panjang Titanium", "style": "rectangle", "material": "titanium", "price": 320000},
+    {"id": "FR-003", "name": "Wayfarer Tortoise", "style": "wayfarer", "material": "acetate", "price": 210000},
+    {"id": "FR-004", "name": "Browline Klasik", "style": "browline", "material": "metal+acetate", "price": 240000},
+    {"id": "FR-005", "name": "Heksagon Emas Tipis", "style": "geometric", "material": "metal", "price": 195000},
+    {"id": "FR-006", "name": "Bulat Retro Silver", "style": "round", "material": "metal", "price": 175000},
+    {"id": "FR-007", "name": "Oval Bening Ringan", "style": "oval", "material": "TR90", "price": 160000},
+    {"id": "FR-008", "name": "Aviator Gold", "style": "aviator", "material": "metal", "price": 230000},
+    {"id": "FR-009", "name": "Cat-eye Marun", "style": "cat_eye", "material": "acetate", "price": 205000},
+    {"id": "FR-010", "name": "Rimless Titanium Ringan", "style": "rimless", "material": "titanium", "price": 350000},
+    {"id": "FR-011", "name": "Oversized Kotak Cokelat", "style": "oversized", "material": "acetate", "price": 225000},
+    {"id": "FR-012", "name": "Semi-rimless Hitam", "style": "rimless", "material": "metal", "price": 190000}
+  ]
+}

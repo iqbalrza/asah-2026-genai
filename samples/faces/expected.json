@@ -1,0 +1,83 @@
+{
+  "IMG00192.jpg": {
+    "status": "ok",
+    "n_faces": 1,
+    "prediction": {
+      "shape": "Round",
+      "confidence": 0.988
+    },
+    "top2": [
+      {
+        "shape": "Round",
+        "confidence": 0.988
+      },
+      {
+        "shape": "Oval",
+        "confidence": 0.01
+      }
+    ],
+    "probabilities": {
+      "Heart": 0.001,
+      "Oblong": 0.0,
+      "Oval": 0.01,
+      "Round": 0.988,
+      "Square": 0.0
+    },
+    "display": "single",
+    "message": "Bentuk wajah Anda kemungkinan besar Round."
+  },
+  "IMG00897.jpg": {
+    "status": "ok",
+    "n_faces": 1,
+    "prediction": {
+      "shape": "Oblong",
+      "confidence": 0.941
+    },
+    "top2": [
+      {
+        "shape": "Oblong",
+        "confidence": 0.941
+      },
+      {
+        "shape": "Heart",
+        "confidence": 0.057
+      }
+    ],
+    "probabilities": {
+      "Heart": 0.057,
+      "Oblong": 0.941,
+      "Oval": 0.001,
+      "Round": 0.0,
+      "Square": 0.0
+    },
+    "display": "single",
+    "message": "Bentuk wajah Anda kemungkinan besar Oblong."
+  },
+  "IMG00525.jpg": {
+    "status": "ok",
+    "n_faces": 1,
+    "prediction": {
+      "shape": "Heart",
+      "confidence": 0.837
+    },
+    "top2": [
+      {
+        "shape": "Heart",
+        "confidence": 0.837
+      },
+      {
+        "shape": "Oval",
+        "confidence": 0.063
+      }
+    ],
+    "probabilities": {
+      "Heart": 0.837,
+      "Oblong": 0.058,
+      "Oval": 0.063,
+      "Round": 0.041,
+      "Square": 0.001
+    },
+    "display": "top2",
+    "message": "Bentuk wajah Anda kemungkinan Heart atau Oval."
+  }
+}
