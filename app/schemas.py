@@ -32,7 +32,7 @@ class RecommendRequest(BaseModel):
     probabilities: dict[str, float] | None = Field(None, description="Probabilitas dari /v1/face-shape")
     top_k_styles: int = Field(3, ge=1, le=6)
     max_products: int = Field(6, ge=0, le=30)
-    explain: bool = Field(False, description="Buat penjelasan dengan Gemini (fallback template)")
+    explain: bool = Field(False, description="Buat penjelasan dengan Groq (fallback template)")
 
     model_config = {"json_schema_extra": {"examples": [{"shape": "Round", "explain": True}]}}
 
@@ -50,7 +50,7 @@ class Recommendation(BaseModel):
     products: list[dict]
     reason: str
     explanation: str | None
-    explanation_source: Literal["gemini", "template"] | None
+    explanation_source: Literal["groq", "template"] | None
     rules_version: str
 
 

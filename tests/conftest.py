@@ -11,11 +11,11 @@ sys.path.insert(0, str(ROOT))
 
 
 @pytest.fixture(scope="session", autouse=True)
-def no_gemini_key():
-    """Tes tidak boleh memanggil Gemini sungguhan."""
+def no_groq_key():
+    """Tes tidak boleh memanggil Groq sungguhan."""
     from app.config import get_settings
 
-    get_settings().gemini_api_key = None
+    get_settings().groq_api_key = None
 
 
 @pytest.fixture(scope="session")

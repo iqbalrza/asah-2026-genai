@@ -24,13 +24,13 @@ class Settings(BaseSettings):
     max_image_pixels: int = 40_000_000  # ~40 MP, mencegah "decompression bomb"
     min_image_side: int = 160
 
-    # Gemini (fitur generatif + OCR resep)
-    gemini_api_key: str | None = None
-    gemini_model: str = "gemini-2.5-flash"
-    gemini_timeout_s: float = 20.0
+    # Groq (fitur generatif + OCR resep), model vision ala OpenAI
+    groq_api_key: str | None = None
+    groq_model: str = "qwen/qwen3.8-27b"
+    groq_timeout_s: float = 30.0
 
     # OCR: engine default untuk /v1/prescriptions/ocr
-    # auto = Gemini jika API key tersedia, otomatis jatuh ke OCR lokal jika Gemini gagal/kuota habis
+    # auto = Groq jika API key tersedia, otomatis jatuh ke OCR lokal jika Groq gagal/kuota habis
     ocr_default_engine: str = "auto"
 
     cors_origins: list[str] = ["*"]

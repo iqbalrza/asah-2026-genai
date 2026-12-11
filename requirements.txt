@@ -15,4 +15,3 @@ httpx==0.29.0
 # OCR resep
 rapidocr-onnxruntime==1.2.3
 onnxruntime==1.29.0
-google-genai==3.7.0

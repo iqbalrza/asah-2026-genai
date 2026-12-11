@@ -2,8 +2,8 @@
 
   local  : RapidOCR (model deteksi+pengenalan teks PaddleOCR dalam format ONNX, jalan di CPU,
            gratis, tanpa internet) + parser posisi tabel (parser.py).
-  gemini : Gemini Vision dengan prompt terstruktur + few-shot, keluaran dipaksa JSON
-           sesuai skema Pydantic (PrescriptionExtract).
+  groq   : model vision di Groq dengan prompt terstruktur + few-shot, keluaran JSON
+           yang divalidasi dengan skema Pydantic (PrescriptionExtract).
 """
 
 import io
@@ -12,7 +12,7 @@ import threading
 import numpy as np
 from PIL import Image
 
-from .. import gemini
+from .. import groq
 from .parser import parse_ocr
 from .schema import PrescriptionExtract
 
@@ -47,9 +47,9 @@ def warmup_local() -> None:
 
 
 # ---------------------------------------------------------------------------
-# Engine Gemini
+# Engine Groq
 # ---------------------------------------------------------------------------
-GEMINI_SYSTEM = """Kamu adalah asisten optik yang membaca foto resep kacamata dari dokter mata/optometris di Indonesia.
+GROQ_SYSTEM = """Kamu adalah asisten optik yang membaca foto resep kacamata dari dokter mata/optometris di Indonesia.
 Tugasmu HANYA menyalin angka yang tertulis ke format JSON. Jangan menebak, jangan menghitung ulang, jangan memberi saran medis.
 
 ATURAN
@@ -63,6 +63,7 @@ ATURAN
 8. PD: satu angka (mis. 62) -> pd. Dua angka per mata (mis. 31/31 atau kolom PD per baris) -> pd_right & pd_left, pd = null.
 9. Abaikan nama pasien, tanggal, alamat, tanda tangan.
 10. Jika gambar bukan resep kacamata, set is_prescription = false dan semua nilai null.
+11. Jawab HANYA dengan satu objek JSON berkunci right, left, pd, pd_right, pd_left, is_prescription seperti contoh, tanpa teks lain.
 
 CONTOH 1 (tabel)
 Teks pada gambar:
@@ -82,7 +83,7 @@ JSON:
 {"right":{"sph":0,"cyl":-1.0,"axis":90,"add":null},"left":{"sph":0.75,"cyl":null,"axis":null,"add":null},"pd":null,"pd_right":31,"pd_left":30.5,"is_prescription":true}
 """
 
-GEMINI_USER = "Salin nilai resep kacamata pada foto ini ke JSON sesuai aturan."
+GROQ_USER = "Salin nilai resep kacamata pada foto ini ke JSON sesuai aturan."
 
 
 def _to_jpeg(img: Image.Image) -> bytes:
@@ -93,10 +94,11 @@ def _to_jpeg(img: Image.Image) -> bytes:
     return buf.getvalue()
 
 
-def gemini_extract(img: Image.Image) -> PrescriptionExtract:
-    return gemini.generate(
-        [gemini.image_part(_to_jpeg(img)), GEMINI_USER],
-        system=GEMINI_SYSTEM,
+def groq_extract(img: Image.Image) -> PrescriptionExtract:
+    return groq.generate(
+        GROQ_USER,
+        image=_to_jpeg(img),
+        system=GROQ_SYSTEM,
         schema=PrescriptionExtract,
         temperature=0.0,
     )

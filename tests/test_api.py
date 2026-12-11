@@ -115,25 +115,25 @@ def test_ocr_local_reads_sample(client):
     assert body["pd"] == labels[name]["pd"]
 
 
-def test_ocr_gemini_without_key_is_503(client):
-    r = post_image(client, "/v1/prescriptions/ocr", (RX / "rx_000_grid_scan.jpg").read_bytes(), engine="gemini")
+def test_ocr_groq_without_key_is_503(client):
+    r = post_image(client, "/v1/prescriptions/ocr", (RX / "rx_000_grid_scan.jpg").read_bytes(), engine="groq")
     assert r.status_code == 503 and r.json()["error"]["code"] == "ai_unavailable"
 
 
 def test_ocr_auto_falls_back_when_quota_exceeded(client, monkeypatch):
-    from app import gemini
+    from app import groq
     from app.prescription import engines
 
-    monkeypatch.setattr(gemini, "is_configured", lambda: True)
+    monkeypatch.setattr(groq, "is_configured", lambda: True)
 
     def quota(*_a, **_k):
         raise AIUnavailableError("kuota habis", {"reason": "quota_exceeded"})
 
-    monkeypatch.setattr(engines, "gemini_extract", quota)
+    monkeypatch.setattr(engines, "groq_extract", quota)
     r = post_image(client, "/v1/prescriptions/ocr", (RX / "rx_000_grid_scan.jpg").read_bytes())
     body = r.json()
     assert r.status_code == 200
-    assert body["engine"] == "local" and body["fallback_from"] == "gemini"
+    assert body["engine"] == "local" and body["fallback_from"] == "groq"
     assert "ai_fallback_to_local" in body["warnings"]
 
 

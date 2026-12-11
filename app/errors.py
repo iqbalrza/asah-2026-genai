@@ -37,7 +37,7 @@ class InvalidRequestError(AppError):
 
 
 class AIUnavailableError(AppError):
-    """Layanan AI eksternal (Gemini) tidak tersedia: API key kosong, kuota habis, atau error server."""
+    """Layanan AI eksternal (Groq) tidak tersedia: API key kosong, kuota habis, atau error server."""
 
     status_code = 503
     code = "ai_unavailable"

@@ -1,7 +1,7 @@
 """Bandingkan engine OCR resep dengan metrik yang sama.
 
     python scripts/evaluate_ocr.py                       # engine lokal saja
-    GEMINI_API_KEY=... python scripts/evaluate_ocr.py --engines local gemini
+    GROQ_API_KEY=... python scripts/evaluate_ocr.py --engines local groq
 
 Metrik (per engine):
   field_acc       : % field benar dari 9 field (R/L x SPH,CYL,AXIS,ADD + PD)
@@ -41,7 +41,7 @@ def same(field: str, pred, truth) -> bool:
 def evaluate(engine: str, data_dir: Path, limit: int | None) -> dict:
     labels = json.loads((data_dir / "labels.json").read_text())
     items = list(labels.items())[:limit]
-    fn = engines.local_extract if engine == "local" else engines.gemini_extract
+    fn = engines.local_extract if engine == "local" else engines.groq_extract
     per = []
     for name, lab in items:
         img = load_image((data_dir / name).read_bytes())
@@ -59,7 +59,7 @@ def evaluate(engine: str, data_dir: Path, limit: int | None) -> dict:
         per.append({"file": name, "template": lab["template"], "condition": lab["condition"],
                     "wrong_fields": wrong, "pred": pred, "truth": truth, "needs_review": rx.needs_review,
                     "warnings": rx.warnings, "latency_ms": round(ms), "error": err})
-        if engine == "gemini":
+        if engine == "groq":
             time.sleep(4)  # tetap di bawah batas request/menit tier gratis
 
     n = len(per)
@@ -109,7 +109,7 @@ def to_markdown(results: list[dict]) -> str:
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--engines", nargs="+", default=["local"], choices=["local", "gemini"])
+    ap.add_argument("--engines", nargs="+", default=["local"], choices=["local", "groq"])
     ap.add_argument("--data", default=str(ROOT / "samples/prescriptions"))
     ap.add_argument("--limit", type=int)
     a = ap.parse_args()

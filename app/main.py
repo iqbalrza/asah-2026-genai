@@ -12,7 +12,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from . import gemini
+from . import groq
 from .config import get_settings
 from .errors import AppError, FileTooLargeError
 from .face_shape.predictor import FaceShapePredictor
@@ -37,7 +37,7 @@ async def lifespan(app: FastAPI):
     state["frames"] = FrameRecommender(s.frame_rules_path, s.catalog_path)
     log.info("Menyiapkan OCR lokal...")
     ocr_engines.warmup_local()
-    log.info("Siap. Gemini %s.", "aktif" if gemini.is_configured() else "TIDAK aktif (GEMINI_API_KEY kosong)")
+    log.info("Siap. Groq %s.", "aktif" if groq.is_configured() else "TIDAK aktif (GROQ_API_KEY kosong)")
     yield
     state["face"].close()
 
@@ -49,8 +49,8 @@ ERRORS = {
     422: {"model": ErrorResponse, "description": "Parameter tidak valid"},
 }
 AI_ERRORS = {
-    503: {"model": ErrorResponse, "description": "Gemini tidak tersedia / kuota habis"},
-    504: {"model": ErrorResponse, "description": "Gemini timeout"},
+    503: {"model": ErrorResponse, "description": "Groq tidak tersedia / kuota habis"},
+    504: {"model": ErrorResponse, "description": "Groq timeout"},
 }
 
 app = FastAPI(
@@ -59,7 +59,7 @@ app = FastAPI(
     description=(
         "Layanan AI untuk UMKM toko kacamata.\n\n"
         "* **Face Match**: foto wajah -> bentuk wajah (MobileNetV2 dari tim DS) -> rekomendasi gaya frame.\n"
-        "* **OCR resep**: foto resep kacamata -> SPH/CYL/AXIS/ADD/PD terstruktur (Gemini Vision atau OCR lokal).\n\n"
+        "* **OCR resep**: foto resep kacamata -> SPH/CYL/AXIS/ADD/PD terstruktur (Groq Vision atau OCR lokal).\n\n"
         "Semua error berbentuk `{\"error\": {\"code\", \"message\", \"details\"}}`. "
         "Foto diproses di memori dan **tidak disimpan**."
     ),
@@ -111,7 +111,7 @@ def health():
         "status": "ok",
         "version": VERSION,
         "models_loaded": "face" in state,
-        "gemini_configured": gemini.is_configured(),
+        "groq_configured": groq.is_configured(),
     }
 
 
@@ -135,7 +135,7 @@ def recommend(req: RecommendRequest):
 @app.post("/v1/face-match", response_model=FaceMatchResult, responses=ERRORS, tags=["Face Match"])
 def face_match(
     image: UploadFile = File(..., description="Foto wajah"),
-    explain: bool = Query(False, description="Tambahkan penjelasan dari Gemini"),
+    explain: bool = Query(False, description="Tambahkan penjelasan dari Groq"),
 ):
     """Satu langkah: foto -> bentuk wajah -> rekomendasi frame (dibobot probabilitas model)."""
     img = load_image(_read_upload(image))
@@ -149,7 +149,7 @@ def face_match(
 @app.post("/v1/prescriptions/ocr", response_model=Prescription, responses={**ERRORS, **AI_ERRORS}, tags=["Resep"])
 def prescription_ocr(
     image: UploadFile = File(..., description="Foto resep kacamata"),
-    engine: str = Query(None, description="auto (default) | gemini | local"),
+    engine: str = Query(None, description="auto (default) | groq | local"),
 ):
     """Baca resep kacamata. **Selalu tampilkan hasil untuk dikonfirmasi pembeli/penjual**,
     terutama jika `needs_review` = true."""

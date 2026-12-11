@@ -10,7 +10,7 @@ sendiri (rekomendasi tim DS), peluang bentuk itu = 1.
 import json
 from pathlib import Path
 
-from .. import gemini
+from .. import groq
 from ..errors import AppError, InvalidRequestError
 
 SHAPES = ["Heart", "Oblong", "Oval", "Round", "Square"]
@@ -100,21 +100,21 @@ class FrameRecommender:
         return result
 
     def _explain(self, shape: str, result: dict) -> tuple[str, str]:
-        """Fitur generatif: Gemini menulis penjelasan dengan gaya bahasa toko.
-        Jika Gemini tidak tersedia / kuota habis, pakai template supaya fitur tetap jalan."""
+        """Fitur generatif: Groq menulis penjelasan dengan gaya bahasa toko.
+        Jika Groq tidak tersedia / kuota habis, pakai template supaya fitur tetap jalan."""
         styles = ", ".join(s["name"] for s in result["recommended_styles"]) or "-"
         avoid = ", ".join(s["name"] for s in result["avoid_styles"]) or "-"
         fallback = (
             f"Untuk wajah {shape}, Kak bisa coba frame {styles}. {result['reason']} "
             "Ini hanya saran ya Kak, silakan pilih yang paling nyaman."
         )
-        if not gemini.is_configured():
+        if not groq.is_configured():
             return fallback, "template"
         prompt = (
             f"Bentuk wajah: {shape}\nGaya frame yang disarankan: {styles}\n"
             f"Sebaiknya dihindari: {avoid}\nAlasan umum: {result['reason']}"
         )
         try:
-            return gemini.generate([prompt], system=EXPLAIN_SYSTEM, temperature=0.6), "gemini"
+            return groq.generate(prompt, system=EXPLAIN_SYSTEM, temperature=0.6), "groq"
         except AppError:
             return fallback, "template"

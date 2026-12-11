@@ -24,9 +24,9 @@ Layanan ini memberi saran frame dari foto wajah dan mengisi data resep otomatis.
                          ┌────────────────────── FastAPI (app/main.py) ─────────────────────┐
 Foto wajah ──► validasi ─┤ /v1/face-shape   MediaPipe deteksi ► crop (resep DS) ► MobileNetV2 │
                gambar    │ /v1/face-match   └─► probabilitas 5 bentuk ─► FrameRecommender ──┼─► gaya frame + produk
-                         │ /v1/frames/recommend  (aturan JSON, bobot probabilitas)  └► Gemini (penjelasan, opsional)
+                         │ /v1/frames/recommend  (aturan JSON, bobot probabilitas)  └► Groq (penjelasan, opsional)
 Foto resep ──► validasi ─┤ /v1/prescriptions/ocr                                            │
-               gambar    │   engine=auto: Gemini Vision (JSON schema) ──gagal/kuota habis──► RapidOCR + parser tabel
+               gambar    │   engine=auto: Groq Vision (JSON mode) ──gagal/kuota habis──► RapidOCR + parser tabel
                          │   ► validasi nilai resep ► needs_review + warnings               │
                          └──────────────────────────────────────────────────────────────────┘
 ```
@@ -38,7 +38,7 @@ app/
   main.py                 endpoint, error handler, Swagger
   config.py               konfigurasi (env / .env)
   images.py               validasi & pembukaan gambar unggahan
-  gemini.py               pembungkus Gemini API (timeout, kuota, error)
+  groq.py                 pembungkus Groq API (timeout, kuota, error)
   face_shape/predictor.py model bentuk wajah (resep DS tidak diubah)
   frames/                 aturan rekomendasi + katalog contoh + recommender
   prescription/           skema & validasi resep, engine OCR, parser, service
@@ -56,13 +56,13 @@ docs/                     serah terima DS + kode asli DS
 ```sh
 python -m venv .venv && source .venv/bin/activate      # Python 3.13
 pip install -r requirements-dev.txt
-cp .env.example .env                                     # isi GEMINI_API_KEY (opsional)
+cp .env.example .env                                     # isi GROQ_API_KEY (opsional)
 python scripts/check_faceshape.py                        # cek model sama dengan hasil DS
 uvicorn app.main:app --reload --port 8000
 ```
 
 Buka **http://localhost:8000/docs** untuk mencoba semua endpoint langsung (Swagger UI).
-Tes: `pytest -q`. Tes tidak memanggil Gemini sungguhan.
+Tes: `pytest -q`. Tes tidak memanggil Groq sungguhan.
 
 Docker:
 
@@ -71,17 +71,17 @@ docker build -t asah-genai .
 docker run -p 8000:8000 --env-file .env asah-genai
 ```
 
-Tanpa `GEMINI_API_KEY` semua fitur tetap jalan: OCR memakai engine lokal dan penjelasan frame memakai template.
+Tanpa `GROQ_API_KEY` semua fitur tetap jalan: OCR memakai engine lokal dan penjelasan frame memakai template.
 
 ## 5. Kontrak API (untuk tim Full-stack)
 
 | Method | Endpoint | Input | Output |
 |---|---|---|---|
-| GET | `/health` | - | status, model dimuat, Gemini aktif |
+| GET | `/health` | - | status, model dimuat, Groq aktif |
 | POST | `/v1/face-shape` | `multipart: image` | `FaceShapeResult` |
 | POST | `/v1/face-match` | `multipart: image`, `?explain=true` | `{face_shape, recommendation}` |
 | POST | `/v1/frames/recommend` | JSON `{shape}` atau `{probabilities}`, `explain` | `Recommendation` |
-| POST | `/v1/prescriptions/ocr` | `multipart: image`, `?engine=auto\|gemini\|local` | `Prescription` |
+| POST | `/v1/prescriptions/ocr` | `multipart: image`, `?engine=auto\|groq\|local` | `Prescription` |
 
 Gambar: JPG/PNG/WEBP, maksimal 8 MB, sisi terpendek minimal 160 px. Foto **tidak disimpan**.
 
@@ -142,11 +142,11 @@ Gambar: JPG/PNG/WEBP, maksimal 8 MB, sisi terpendek minimal 160 px. Foto **tidak
 | 413 | `file_too_large` | > 8 MB atau resolusi > 40 MP |
 | 415 | `unsupported_media_type` | bukan JPG/PNG/WEBP |
 | 422 | `invalid_request` | parameter salah / field wajib kosong |
-| 503 | `ai_unavailable` | Gemini tidak dikonfigurasi, kuota habis (`details.reason = quota_exceeded`), error server |
-| 504 | `ai_timeout` | Gemini lebih dari 20 detik |
+| 503 | `ai_unavailable` | Groq tidak dikonfigurasi, kuota habis (`details.reason = quota_exceeded`), error server |
+| 504 | `ai_timeout` | Groq lebih dari 30 detik |
 | 500 | `internal_error` | error tak terduga (detail hanya di log server) |
 
-Dengan `engine=auto` (default), error 503/504 dari Gemini **tidak** sampai ke pengguna. Sistem otomatis memakai OCR lokal dan mengisi `fallback_from: "gemini"`.
+Dengan `engine=auto` (default), error 503/504 dari Groq **tidak** sampai ke pengguna. Sistem otomatis memakai OCR lokal dan mengisi `fallback_from: "groq"`.
 
 ## 6. Fitur 1: Face Match
 
@@ -166,7 +166,7 @@ MobileNetV2 fine-tune, 5 kelas (Heart, Oblong, Oval, Round, Square). Preprocessi
 ### Rekomendasi frame
 Skor tiap gaya frame = Σ probabilitas(bentuk) × skor aturan(bentuk, gaya), dengan skor 2 sangat cocok, 1 cocok, 0 netral, -1 hindari. Hasil model yang ragu (mis. Heart 0,84 / Oval 0,06) otomatis condong ke gaya yang aman untuk kedua kemungkinan. Aturan ada di [`app/frames/frame_rules.json`](app/frames/frame_rules.json) dan **bersifat sementara** (panduan stylist umum). File ini tinggal diganti dengan tabel dari tim DS setelah disetujui pemilik toko, tanpa mengubah kode. Katalog `catalog.sample.json` berisi produk fiktif.
 
-Fitur generatif (`explain=true`): Gemini menulis penjelasan 2-3 kalimat dengan gaya bahasa toko ("Kak ..."). Prompt membatasinya agar tidak menyebut merek/harga atau membuat klaim kesehatan. Jika Gemini tidak tersedia, dipakai template.
+Fitur generatif (`explain=true`): Groq menulis penjelasan 2-3 kalimat dengan gaya bahasa toko ("Kak ..."). Prompt membatasinya agar tidak menyebut merek/harga atau membuat klaim kesehatan. Jika Groq tidak tersedia, dipakai template.
 
 ### Keterbatasan (dari laporan DS)
 Akurasi test set 71,1% (88,5% dengan 2 jawaban). Pada 6 relawan perempuan Indonesia (5 berhijab) hasilnya hanya 2/6 benar. Data latih berisi wajah selebriti perempuan tanpa hijab. Karena itu hasil **selalu ditampilkan sebagai saran**, dan perlu data tambahan (berhijab, laki-laki) sebelum fitur diklaim akurat.
@@ -174,14 +174,14 @@ Akurasi test set 71,1% (88,5% dengan 2 jawaban). Pada 6 relawan perempuan Indone
 ## 7. Fitur 2: OCR resep kacamata
 
 ### Dua engine yang dibandingkan
-| | **local** | **gemini** |
+| | **local** | **groq** |
 |---|---|---|
-| Cara kerja | RapidOCR (model PP-OCRv3 dalam ONNX) membaca potongan teks + posisinya, lalu parser menyusun ulang tabel dari posisi header & label baris | Gemini Vision membaca foto, keluaran dipaksa JSON sesuai skema Pydantic |
+| Cara kerja | RapidOCR (model PP-OCRv3 dalam ONNX) membaca potongan teks + posisinya, lalu parser menyusun ulang tabel dari posisi header & label baris | model vision di Groq membaca foto, keluaran JSON divalidasi dengan skema Pydantic |
 | Biaya | gratis, offline, CPU | API berbayar/kuota gratis |
 | Kekuatan | cepat, data tidak keluar server | memahami tata letak bebas & tulisan tangan |
 | Kelemahan | tergantung tata letak, lemah di tulisan tangan | butuh internet, kuota, latensi |
 
-**Prompt terstruktur (Gemini)** di [`app/prescription/engines.py`](app/prescription/engines.py): peran + 10 aturan (sinonim R/OD/Kanan, koma desimal, PL = 0, sel kosong = null, larangan menebak) + 2 contoh few-shot (format tabel dan format ringkas "-2.25 / -0.75 x 180"), `temperature=0`, dan `response_schema`. Gambar yang bukan resep → `is_prescription=false` (menolak di luar konteks).
+**Prompt terstruktur (Groq)** di [`app/prescription/engines.py`](app/prescription/engines.py): peran + 11 aturan (sinonim R/OD/Kanan, koma desimal, PL = 0, sel kosong = null, larangan menebak) + 2 contoh few-shot (format tabel dan format ringkas "-2.25 / -0.75 x 180"), `temperature=0`, dan `response_schema`. Gambar yang bukan resep → `is_prescription=false` (menolak di luar konteks).
 
 **Validasi nilai** ([`schema.py`](app/prescription/schema.py)), berlaku untuk kedua engine: SPH/CYL kelipatan 0,25 dan dalam rentang wajar, AXIS 0-180 dan wajib ada jika CYL ≠ 0, ADD 0,5-4, PD 45-80 mm (monokular 22-40 mm), ADD kanan = kiri. Nilai janggal **tidak diubah diam-diam**, tetapi ditandai `needs_review` beserta alasannya.
 
@@ -199,17 +199,17 @@ Belum ada foto resep asli dari toko, jadi dibuat **60 foto resep sintetis** deng
 | Engine | Field acc (%) | Exact match (%) | Silent error (%) | Ditandai review (%) | Latensi (ms) |
 |---|---|---|---|---|---|
 | local (text_score 0.3) | 98,1 | 95,0 | **0,0** | 8,3 | ±580 |
-| gemini | *belum diukur* | | | | |
+| groq | *belum diukur* | | | | |
 
 Engine lokal per kelompok: kondisi scan 99,7% / foto 96,4% field acc. Tata letak OD/OS dengan kolom PD paling sulit (94,1%). Detail ada di [`reports/ocr_comparison.md`](reports/ocr_comparison.md).
 
-> **Gemini belum diukur** karena lingkungan pengembangan tidak punya akses ke Gemini API. Jalankan:
+> **Groq belum diukur** karena lingkungan pengembangan tidak punya akses ke Groq API. Jalankan:
 > ```sh
-> GEMINI_API_KEY=... python scripts/evaluate_ocr.py --engines local gemini
+> GROQ_API_KEY=... python scripts/evaluate_ocr.py --engines local groq
 > ```
 > Tabel di `reports/ocr_comparison.md` akan terisi otomatis. Salin hasilnya ke sini.
 
-**Pilihan model saat ini**: `engine=auto`, yaitu Gemini sebagai engine utama (diharapkan unggul di tulisan tangan yang tidak ada di data uji) dengan OCR lokal sebagai cadangan otomatis. Alasan ini **perlu dikonfirmasi** dengan angka Gemini di atas dan dengan foto resep asli. Jika engine lokal ternyata setara pada resep cetak, pertimbangkan local sebagai default untuk menghemat biaya dan menjaga data tetap di server.
+**Pilihan model saat ini**: `engine=auto`, yaitu Groq sebagai engine utama (diharapkan unggul di tulisan tangan yang tidak ada di data uji) dengan OCR lokal sebagai cadangan otomatis. Alasan ini **perlu dikonfirmasi** dengan angka Groq di atas dan dengan foto resep asli. Jika engine lokal ternyata setara pada resep cetak, pertimbangkan local sebagai default untuk menghemat biaya dan menjaga data tetap di server.
 
 ### Penyetelan engine lokal (hyperparameter tuning)
 
@@ -230,10 +230,10 @@ Menurunkan ambang skor teks membuat token pendek (label R/L, angka buram) tidak 
 |---|---|---|
 | Menjelaskan permasalahan | ✅ | Bagian 1 |
 | Membangun model AI sesuai data tim DS | 🟡 | Model bentuk wajah dilatih DS dan diintegrasikan + diperbaiki di sini; pipeline OCR (engine + parser + validasi) dibangun di sini. *Konfirmasi ke mentor apakah ini cukup atau perlu model yang dilatih sendiri.* |
-| Preprocessing data | ✅ | Resep DS (bagian 6); untuk OCR: EXIF, RGB, resize untuk Gemini, normalisasi teks OCR |
+| Preprocessing data | ✅ | Resep DS (bagian 6); untuk OCR: EXIF, RGB, resize untuk Groq, normalisasi teks OCR |
 | Mencantumkan sumber | ✅ | Bagian 9 |
-| Fitur generatif dengan API proprietary | ✅ | Gemini Vision (OCR) + Gemini penjelasan frame |
-| Bandingkan ≥2 model/konfigurasi, metrik sama | 🟡 | 4 konfigurasi engine lokal ✅; local vs Gemini menunggu dijalankan dengan API key |
+| Fitur generatif dengan API proprietary | ✅ | Groq Vision (OCR) + Groq penjelasan frame |
+| Bandingkan ≥2 model/konfigurasi, metrik sama | 🟡 | 4 konfigurasi engine lokal ✅; local vs Groq menunggu dijalankan dengan API key |
 | REST API FastAPI | ✅ | `app/main.py`; deploy online bersama tim Full-stack |
 
 **Side Quest**
@@ -260,7 +260,7 @@ Menurunkan ambang skor teks membuat token pendek (label R/L, angka buram) tidak 
 | MediaPipe BlazeFace short range | Google MediaPipe | Deteksi wajah |
 | TensorFlow / Keras | tensorflow.org | Inferensi model |
 | RapidOCR (rapidocr-onnxruntime) + model PP-OCRv3 | github.com/RapidAI/RapidOCR, PaddleOCR | OCR lokal |
-| Gemini API (google-genai) | Google AI for Developers | OCR Vision & teks penjelasan |
+| Groq API (model `qwen/qwen3.8-27b`) | Groq | OCR Vision & teks penjelasan |
 | FastAPI, Pydantic, Uvicorn, Pillow, NumPy | PyPI | API & pemrosesan gambar |
 | Dataset resep uji | Sintetis, dibuat sendiri (`scripts/generate_prescriptions.py`) | Evaluasi OCR |
 | Aturan frame vs bentuk wajah | Panduan umum stylist optik, sementara | Rekomendasi gaya frame |
@@ -268,11 +268,11 @@ Menurunkan ambang skor teks membuat token pendek (label R/L, angka buram) tidak 
 
 ## 10. Privasi
 
-Foto wajah dan resep adalah data pribadi; resep termasuk data kesehatan. Semua gambar diproses di memori dan tidak disimpan maupun di-log. Dengan engine `gemini`/`auto`, foto resep dikirim ke Google. Tampilkan pemberitahuan ini ke pembeli, atau pakai `engine=local` jika toko tidak mengizinkan.
+Foto wajah dan resep adalah data pribadi; resep termasuk data kesehatan. Semua gambar diproses di memori dan tidak disimpan maupun di-log. Dengan engine `groq`/`auto`, foto resep dikirim ke Groq. Tampilkan pemberitahuan ini ke pembeli, atau pakai `engine=local` jika toko tidak mengizinkan.
 
 ## 11. Langkah berikutnya
 
-1. Jalankan evaluasi Gemini dan isi tabel di bagian 7.
+1. Jalankan evaluasi Groq dan isi tabel di bagian 7.
 2. Kumpulkan 30-50 foto resep asli (dengan izin, nama disamarkan), terutama tulisan tangan, lalu evaluasi ulang.
 3. Sepakati kontrak API dengan Full-stack, lalu deploy.
 4. Ganti `frame_rules.json` dan katalog dengan versi dari DS dan pemilik toko.
