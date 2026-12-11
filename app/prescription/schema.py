@@ -26,7 +26,7 @@ class EyeRx(BaseModel):
 
 
 class PrescriptionExtract(BaseModel):
-    """Bentuk mentah hasil OCR (dipakai juga sebagai response_schema Gemini)."""
+    """Bentuk mentah hasil OCR (dipakai juga sebagai skema JSON keluaran Groq)."""
 
     right: EyeRx = Field(default_factory=EyeRx, description="Mata kanan (R/OD/Kanan)")
     left: EyeRx = Field(default_factory=EyeRx, description="Mata kiri (L/OS/Kiri)")
