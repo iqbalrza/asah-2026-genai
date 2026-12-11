@@ -3,7 +3,7 @@ tensorflow==2.21.0
 keras==3.13.2
 mediapipe==1.2.3
 numpy==2.5.3
-pillow==13.0.0.post1
+pillow==13.0.0
 
 # API
 fastapi==0.165.2
