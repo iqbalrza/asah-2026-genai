@@ -1,4 +1,4 @@
-"""REST API AI untuk UMKM toko kacamata: Face Match (bentuk wajah -> frame) & OCR resep.
+"""REST API AI untuk UMKM toko kacamata: Face Match (bentuk wajah -> frame), OCR resep & aset try-on.
 
 Jalankan:  uvicorn app.main:app --host 0.0.0.0 --port 8000
 Dokumentasi interaktif: http://localhost:8000/docs (Swagger) dan /redoc
@@ -10,7 +10,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, File, Query, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 
 from . import groq
 from .config import get_settings
@@ -21,6 +21,7 @@ from .images import load_image
 from .prescription import engines as ocr_engines
 from .prescription.service import read_prescription
 from .schemas import ErrorResponse, FaceMatchResult, FaceShapeResult, Prescription, Recommendation, RecommendRequest
+from .try_on.cutout import make_asset
 
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("app")
@@ -59,7 +60,8 @@ app = FastAPI(
     description=(
         "Layanan AI untuk UMKM toko kacamata.\n\n"
         "* **Face Match**: foto wajah -> bentuk wajah (MobileNetV2 dari tim DS) -> rekomendasi gaya frame.\n"
-        "* **OCR resep**: foto resep kacamata -> SPH/CYL/AXIS/ADD/PD terstruktur (Groq Vision atau OCR lokal).\n\n"
+        "* **OCR resep**: foto resep kacamata -> SPH/CYL/AXIS/ADD/PD terstruktur (Groq Vision atau OCR lokal).\n"
+        "* **Aset try-on**: foto frame tampak depan -> PNG transparan untuk Virtual Try-On.\n\n"
         "Semua error berbentuk `{\"error\": {\"code\", \"message\", \"details\"}}`. "
         "Foto diproses di memori dan **tidak disimpan**."
     ),
@@ -155,3 +157,14 @@ def prescription_ocr(
     terutama jika `needs_review` = true."""
     img = load_image(_read_upload(image))
     return read_prescription(img, engine or get_settings().ocr_default_engine)
+
+
+@app.post(
+    "/v1/try-on/asset",
+    response_class=Response,
+    responses={200: {"content": {"image/png": {}}, "description": "PNG transparan, terpotong pas di tepi frame"}, **ERRORS},
+    tags=["Virtual Try-On"],
+)
+def try_on_asset(image: UploadFile = File(..., description="Foto frame tampak depan di latar polos")):
+    """Hapus latar foto frame. Lensa bening ikut dikosongkan. Alasan penolakan ada di `details.reason`."""
+    return Response(make_asset(load_image(_read_upload(image), "RGBA")), media_type="image/png")

@@ -1,4 +1,4 @@
-"""Validasi & pembukaan gambar unggahan (dipakai Face Match dan OCR resep)."""
+"""Validasi & pembukaan gambar unggahan (dipakai Face Match, OCR resep, dan aset try-on)."""
 
 import io
 import warnings
@@ -11,8 +11,8 @@ from .errors import FileTooLargeError, InvalidImageError, UnsupportedMediaError
 ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP"}
 
 
-def load_image(data: bytes) -> Image.Image:
-    """Bytes -> PIL.Image RGB dengan rotasi EXIF diterapkan.
+def load_image(data: bytes, mode: str = "RGB") -> Image.Image:
+    """Bytes -> PIL.Image dengan rotasi EXIF diterapkan.
 
     Melempar error yang jelas (bukan crash) untuk file kosong, terlalu besar,
     bukan gambar, format tidak didukung, rusak, atau resolusi terlalu kecil.
@@ -45,7 +45,7 @@ def load_image(data: bytes) -> Image.Image:
     except (OSError, SyntaxError, ValueError) as ex:
         raise InvalidImageError("Gambar rusak atau tidak lengkap.", {"reason": str(ex)})
 
-    img = ImageOps.exif_transpose(img).convert("RGB")
+    img = ImageOps.exif_transpose(img).convert(mode)
     if min(img.size) < s.min_image_side:
         raise InvalidImageError(
             f"Resolusi terlalu kecil ({img.width}x{img.height}). Minimal sisi terpendek {s.min_image_side} piksel.",

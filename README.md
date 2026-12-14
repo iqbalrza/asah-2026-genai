@@ -42,12 +42,13 @@ app/
   face_shape/predictor.py model bentuk wajah (resep DS tidak diubah)
   frames/                 aturan rekomendasi + katalog contoh + recommender
   prescription/           skema & validasi resep, engine OCR, parser, service
+  try_on/cutout.py        foto frame -> PNG transparan untuk Virtual Try-On
 models/                   model .keras (DS) + detektor wajah .tflite
 samples/faces/            3 foto uji + expected.json (dari DS)
 samples/prescriptions/    60 foto resep SINTETIS + labels.json
 scripts/                  cek model, generator dataset, evaluasi & tuning OCR
 reports/                  hasil evaluasi OCR
-tests/                    pytest (25 tes)
+tests/                    pytest (36 tes)
 docs/                     serah terima DS + kode asli DS
 ```
 
@@ -82,6 +83,7 @@ Tanpa `GROQ_API_KEY` semua fitur tetap jalan: OCR memakai engine lokal dan penje
 | POST | `/v1/face-match` | `multipart: image`, `?explain=true` | `{face_shape, recommendation}` |
 | POST | `/v1/frames/recommend` | JSON `{shape}` atau `{probabilities}`, `explain` | `Recommendation` |
 | POST | `/v1/prescriptions/ocr` | `multipart: image`, `?engine=auto\|groq\|local` | `Prescription` |
+| POST | `/v1/try-on/asset` | `multipart: image` (foto frame tampak depan) | file `image/png` transparan |
 
 Gambar: JPG/PNG/WEBP, maksimal 8 MB, sisi terpendek minimal 160 px. Foto **tidak disimpan**.
 
@@ -125,6 +127,12 @@ Gambar: JPG/PNG/WEBP, maksimal 8 MB, sisi terpendek minimal 160 px. Foto **tidak
 }
 ```
 
+**Aset Virtual Try-On (`/v1/try-on/asset`)**
+
+Latar dihapus berdasarkan warna di tepi foto, jadi lensa bening ikut kosong dan mata pembeli tetap terlihat. Lensa gelap dibiarkan. Frame yang sedikit miring diluruskan, bayangan lembut dibuang, lalu gambar dipotong pas di tepi frame (lebar maksimal 1000 px).
+
+Foto yang cocok: tepat dari depan, latar polos yang warnanya berbeda dari frame, ada ruang kosong di sekeliling. Foto yang tidak bisa dipakai ditolak dengan 400 `invalid_image`, alasannya di `details.reason`: `background_not_plain`, `frame_not_found`, `frame_too_small`, `frame_cropped`, atau `not_front_view`.
+
 **Aturan tampilan untuk frontend**
 
 - `display` (Face Match): `single` tampilkan 1 bentuk, `top2` tampilkan 2 kemungkinan, `retake` sarankan foto ulang. Pembeli **selalu** bisa memilih bentuk wajah sendiri, lalu panggil `/v1/frames/recommend` dengan `{"shape": "<pilihan>"}`.
@@ -138,7 +146,7 @@ Gambar: JPG/PNG/WEBP, maksimal 8 MB, sisi terpendek minimal 160 px. Foto **tidak
 
 | HTTP | `code` | Kapan |
 |---|---|---|
-| 400 | `invalid_image` | file kosong, bukan gambar, rusak/terpotong, resolusi terlalu kecil |
+| 400 | `invalid_image` | file kosong, bukan gambar, rusak/terpotong, resolusi terlalu kecil, foto frame tidak bisa dibuat aset try-on |
 | 413 | `file_too_large` | > 8 MB atau resolusi > 40 MP |
 | 415 | `unsupported_media_type` | bukan JPG/PNG/WEBP |
 | 422 | `invalid_request` | parameter salah / field wajib kosong |
@@ -261,7 +269,7 @@ Menurunkan ambang skor teks membuat token pendek (label R/L, angka buram) tidak 
 | TensorFlow / Keras | tensorflow.org | Inferensi model |
 | RapidOCR (rapidocr-onnxruntime) + model PP-OCRv3 | github.com/RapidAI/RapidOCR, PaddleOCR | OCR lokal |
 | Groq API (model `qwen/qwen3.8-27b`) | Groq | OCR Vision & teks penjelasan |
-| FastAPI, Pydantic, Uvicorn, Pillow, NumPy | PyPI | API & pemrosesan gambar |
+| FastAPI, Pydantic, Uvicorn, Pillow, NumPy, OpenCV | PyPI | API & pemrosesan gambar |
 | Dataset resep uji | Sintetis, dibuat sendiri (`scripts/generate_prescriptions.py`) | Evaluasi OCR |
 | Aturan frame vs bentuk wajah | Panduan umum stylist optik, sementara | Rekomendasi gaya frame |
 | Foto `samples/faces/` | Serah terima tim DS (foto selebriti dari test set) | Cek pemasangan model; **jangan dipublikasikan** |
