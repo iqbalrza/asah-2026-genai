@@ -52,7 +52,7 @@ samples/faces/            3 foto uji + expected.json (dari DS)
 samples/prescriptions/    60 foto resep SINTETIS + labels.json
 scripts/                  cek model, generator dataset, evaluasi & tuning OCR
 reports/                  hasil evaluasi OCR
-tests/                    pytest (85 tes)
+tests/                    pytest (86 tes)
 docs/                     serah terima DS + kode asli DS
 ```
 
