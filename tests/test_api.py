@@ -142,39 +142,6 @@ def test_recommend_ranks_catalog_matches_even_outside_top_styles(client):
     assert body["products"][0]["fit_match"]["matched"] == ["nose_shape", "eye_shape", "nose_bridge"]
 
 
-def test_chat_grounds_product_answer_and_supports_follow_up(client):
-    r = client.post("/v1/chat", json={"question": "Berapa harga FR-007?"})
-    assert r.status_code == 200
-    body = r.json()
-    assert body["mode"] == "knowledge"
-    assert "Rp160.000" in body["answer"] and "katalog demo" in body["answer"]
-    assert [source["id"] for source in body["sources"]] == ["product:FR-007"]
-    follow_up = client.post("/v1/chat", json={
-        "question": "Bahannya apa?", "product_id": body["sources"][0]["product_id"],
-    })
-    assert "TR90" in follow_up.json()["answer"]
-
-
-def test_chat_retrieves_guide_and_handles_out_of_scope_question(client):
-    guide = client.post("/v1/chat", json={"question": "Kak, berapa ongkir ke Bandung?"}).json()
-    assert guide["sources"][0]["id"] == "guide:pengiriman"
-    unrelated = client.post("/v1/chat", json={"question": "Berapa lama merebus telur?"}).json()
-    assert unrelated["mode"] == "clarification" and unrelated["sources"] == []
-
-
-def test_chat_falls_back_when_groq_cites_unknown_source(client, monkeypatch):
-    from app import groq
-    from app.chat.service import GeneratedAnswer
-
-    monkeypatch.setattr(groq, "is_configured", lambda: True)
-    monkeypatch.setattr(groq, "generate", lambda *args, **kwargs: GeneratedAnswer(
-        answer="Diskon 80 persen", source_ids=["product:unknown"],
-    ))
-    body = client.post("/v1/chat", json={"question": "Berapa harga FR-007?"}).json()
-    assert body["mode"] == "knowledge"
-    assert "Rp160.000" in body["answer"] and "80 persen" not in body["answer"]
-
-
 # --------------------------------------------------------------------------- OCR resep
 def test_ocr_local_reads_sample(client):
     labels = json.loads((RX / "labels.json").read_text())

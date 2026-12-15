@@ -1,50 +1,116 @@
 [
   {
     "id": "katalog",
-    "title": "Cara mencari produk di katalog",
-    "terms": ["katalog", "daftar frame", "pilihan frame", "harga kacamata", "cari frame", "nama produk", "kode produk", "bahan frame", "material frame"],
-    "answer": "Kak bisa menyebut nama, kode, gaya, atau bahan frame yang dicari. Untuk cek harga produk tertentu, sebut kodenya, misalnya FR-007. Harga di katalog merujuk pada frame yang tercantum."
+    "title": "Mencari frame di katalog",
+    "terms": ["katalog", "daftar frame", "pilihan frame", "cari frame", "kode produk", "frame apa saja", "kacamata apa saja", "model apa saja", "produk apa saja"],
+    "answer": "Frame bisa dicari lewat menu Katalog, lalu disaring menurut kategori, bahan, bentuk wajah, dan harga. Kakak juga bisa menyebut nama, gaya, warna, bahan, atau kisaran harga di sini."
   },
   {
     "id": "face-match",
-    "title": "Cara memperoleh saran frame",
-    "terms": ["face match", "bentuk wajah", "wajah bulat", "wajah oval", "wajah kotak", "wajah panjang", "kepala oval", "bentuk hidung", "hidung segitiga", "mata almond", "mata bulat", "pilih frame", "rekomendasi frame", "frame cocok"],
-    "answer": "Gunakan Face Match dengan foto wajah menghadap kamera. Bentuk wajah membantu memilih gaya frame. Jika titik wajah terbaca, perkiraan bentuk hidung dan mata membantu mengurutkan produk berlabel. Kak bisa mengoreksi hasil dan memilih frame yang paling nyaman."
+    "title": "Saran frame lewat Face Match",
+    "terms": ["face match", "bentuk wajah", "kepala oval", "bentuk hidung", "hidung segitiga", "bentuk mata", "mata almond", "pilih frame", "rekomendasi frame", "rekomendasi kacamata", "frame cocok", "kacamata cocok"],
+    "answer": "Buka menu Face Match lalu unggah foto wajah yang menghadap kamera. Sistem memperkirakan bentuk wajah dan menyarankan gaya frame dari katalog. Hasilnya bisa dikoreksi dengan memilih bentuk wajah sendiri."
   },
   {
     "id": "ukuran-frame",
-    "title": "Panduan membandingkan ukuran frame",
-    "terms": ["ukuran frame", "ukuran kacamata", "lebar frame", "lebar lensa", "ukuran bridge", "panjang tangkai", "ukuran tangkai", "angka di tangkai"],
-    "answer": "Kalau sudah punya kacamata yang nyaman, catat ukuran yang tertera di tangkainya, seperti lebar lensa, lebar bridge, dan panjang tangkai. Bandingkan dengan spesifikasi produk yang diminati. Jika ukuran produk belum tercantum, minta admin toko mengonfirmasi."
+    "title": "Membaca ukuran frame",
+    "terms": ["ukuran frame", "ukuran kacamata", "lebar frame", "lebar lensa", "ukuran bridge", "panjang tangkai", "panjang gagang", "ukuran tangkai", "angka tangkai", "angka gagang"],
+    "answer": "Ukuran frame ditulis lebar lensa, lebar jembatan hidung, lalu panjang gagang dalam milimeter, misalnya 52-18-145. Cocokkan dengan angka di gagang kacamata lama yang nyaman dipakai."
+  },
+  {
+    "id": "pd",
+    "title": "Mengukur jarak pupil (PD)",
+    "terms": ["pd", "jarak pupil", "ukur pd", "pupil distance"],
+    "answer": "PD adalah jarak antara kedua pupil. PD bisa diukur di depan cermin dengan penggaris milimeter, atau datang ke gerai Optik ABC Semarang untuk pengukuran PD gratis oleh refraksionis."
   },
   {
     "id": "virtual-try-on",
-    "title": "Melihat tampilan frame dengan Virtual Try-On",
-    "terms": ["virtual try on", "try on", "coba virtual", "coba kacamata online", "simulasi frame"],
-    "answer": "Virtual Try-On membantu Kak melihat perkiraan tampilan frame. Untuk membuat asetnya, toko menggunakan foto frame tampak depan dengan latar polos dan ruang kosong di sekeliling frame. Cek spesifikasi ukurannya sebelum membeli."
+    "title": "Mencoba frame secara virtual",
+    "terms": ["virtual try on", "try on", "coba virtual", "coba kacamata", "coba frame", "simulasi frame", "coba dulu"],
+    "answer": "Di halaman detail frame yang sudah punya aset Virtual Try-On, Kakak bisa mencoba frame lewat kamera. Tampilannya perkiraan, jadi cek juga ukuran frame sebelum membeli."
   },
   {
     "id": "unggah-resep",
-    "title": "Unggah dan konfirmasi resep kacamata",
-    "terms": ["ocr", "ocr resep", "resep kacamata", "foto resep", "unggah resep", "input resep", "konfirmasi resep"],
-    "answer": "Gunakan foto resep yang jelas dan memuat seluruh tabel. OCR dapat membantu mengisi kolom SPH, CYL, AXIS, ADD, dan PD yang terbaca. Cocokkan hasil dengan resep asli dan konfirmasikan sebelum memesan lensa."
+    "title": "Mengisi resep kacamata",
+    "terms": ["ocr", "resep", "foto resep", "unggah resep", "input resep", "konfirmasi resep", "baca resep"],
+    "answer": "Saat memesan lensa, resep bisa diketik sendiri atau diisi dari foto resep. Foto harus jelas dan memuat seluruh tabel. Cocokkan lagi SPH, CYL, AXIS, ADD, dan PD dengan resep asli. Hasil foto yang masih meragukan dicek dulu oleh optisien."
+  },
+  {
+    "id": "periksa-mata",
+    "title": "Memilih lensa sesuai resep",
+    "terms": ["minus", "plus", "silinder", "periksa mata", "cek mata", "tes mata", "lensa cocok", "mata buram"],
+    "answer": "Pilihan lensa untuk minus, plus, atau silinder mengikuti resep dari dokter mata atau refraksionis. Kalau belum punya resep terbaru, periksa mata dulu atau tanyakan lewat WhatsApp toko di +62 812-7500-1979."
   },
   {
     "id": "pemesanan",
-    "title": "Ketersediaan dan pemesanan",
-    "terms": ["stok", "ready stock", "ketersediaan", "cara pesan", "cara beli", "checkout", "pembayaran", "status pesanan", "nomor pesanan"],
-    "answer": "Untuk konfirmasi stok, metode pembayaran, atau status pesanan, hubungi admin melalui kanal resmi toko. Sebut kode frame untuk pertanyaan stok dan rujukan pesanan untuk pertanyaan tentang pembelian."
+    "title": "Cara memesan",
+    "terms": ["cara pesan", "cara beli", "cara order", "checkout", "beli online", "pesan online"],
+    "answer": "Masuk ke akun, pilih frame, lalu pilih frame saja atau paket frame dan lensa. Isi resep bila memakai lensa, periksa total harga, lalu bayar. Lensa saja juga bisa dipesan lewat menu Lensa."
+  },
+  {
+    "id": "jenis-pesanan",
+    "title": "Frame saja, lensa saja, atau paket",
+    "terms": ["frame saja", "frame doang", "lensa saja", "lensa doang", "tanpa lensa", "tanpa frame", "paket", "frame lama", "ganti lensa", "pasang lensa", "optik lain"],
+    "answer": "Bisa. Pesanan bisa berupa frame saja, lensa saja, atau paket frame dan lensa. Frame saja tidak memerlukan resep. Lensa saja dikirim dalam bentuk bulat belum dipotong, lalu dipasang di optik pilihan Kakak. Pada paket, lensa sudah terpasang dan siap dipakai."
+  },
+  {
+    "id": "pembayaran",
+    "title": "Cara membayar",
+    "terms": ["bayar", "qris", "transfer", "metode bayar", "cicilan", "kartu kredit"],
+    "answer": "Pembayaran di website memakai QRIS setelah pesanan dibuat. Pada versi aplikasi ini QRIS masih simulasi, jadi tidak ada uang sungguhan yang terpotong."
+  },
+  {
+    "id": "status-pesanan",
+    "title": "Mengecek status pesanan",
+    "terms": ["status pesan", "nomor pesan", "cek pesan", "lacak", "pesan sampai", "sampai mana", "resi", "pesan saya"],
+    "answer": "Masuk ke akun lalu buka menu Pesanan untuk melihat status terbaru, dari menunggu pembayaran sampai selesai. Kalau ada kendala, kirim kode pesanan ke WhatsApp toko di +62 812-7500-1979."
+  },
+  {
+    "id": "pembatalan",
+    "title": "Membatalkan pesanan",
+    "terms": ["batal", "cancel", "batal pesan", "cara batal pesan"],
+    "answer": "Pesanan bisa dibatalkan selama statusnya Menunggu Pembayaran atau Verifikasi Resep. Setelah masuk proses laboratorium, pesanan tidak bisa dibatalkan."
+  },
+  {
+    "id": "lama-pengerjaan",
+    "title": "Lama pengerjaan lensa",
+    "terms": ["berapa lama jadi", "lama jadi", "lama buat", "lama proses", "kapan jadi", "berapa hari", "lama selesai", "kapan selesai"],
+    "answer": "Lensa standar dan blue light umumnya selesai dalam 1 sampai 2 hari kerja. Lensa photochromic atau resep khusus membutuhkan 2 sampai 4 hari kerja sebelum dikirim."
   },
   {
     "id": "pengiriman",
-    "title": "Konfirmasi pengiriman",
-    "terms": ["pengiriman", "ongkir", "biaya kirim", "berapa lama sampai", "estimasi sampai", "resi", "kurir", "ekspedisi", "cod"],
-    "answer": "Konfirmasikan ongkir, estimasi tiba, kurir, dan ketersediaan COD dengan admin toko. Untuk cek estimasi, sebut kota tujuan dan produk yang Kak minati. Jika pesanan sudah dikirim, minta nomor resinya melalui kanal resmi toko."
+    "title": "Pengiriman",
+    "terms": ["kirim", "ongkir", "lama sampai", "estimasi sampai", "kurir", "ekspedisi", "cod", "luar kota"],
+    "answer": "Biaya kirim dihitung otomatis dan masuk ke total pesanan online. Untuk kurir, estimasi tiba, dan COD, tanyakan ke WhatsApp toko di +62 812-7500-1979."
+  },
+  {
+    "id": "toko",
+    "title": "Alamat dan jam buka toko",
+    "terms": ["alamat", "lokasi", "toko dimana", "toko di mana", "jam buka", "buka jam", "jam tutup", "tutup jam", "jam operasional", "buka hari", "minggu buka", "hari minggu", "buka", "tutup", "cabang", "datang langsung", "maps"],
+    "answer": "Optik ABC ada di Jl. Pandanaran No.79, Mugassari, Semarang Selatan, Kota Semarang 50249. Buka Senin sampai Sabtu 09.00-20.00 WIB, Minggu dan hari libur 10.00-17.00 WIB."
+  },
+  {
+    "id": "kontak",
+    "title": "Menghubungi toko",
+    "terms": ["whatsapp", "wa", "nomor toko", "nomor admin", "hubungi", "kontak", "telepon", "admin", "cs"],
+    "answer": "Toko bisa dihubungi lewat WhatsApp di +62 812-7500-1979."
   },
   {
     "id": "retur",
-    "title": "Konfirmasi retur, penukaran, dan garansi",
-    "terms": ["retur", "garansi", "refund", "pengembalian", "tukar frame", "tukar barang", "barang rusak", "salah pesanan"],
-    "answer": "Hubungi admin toko untuk mengonfirmasi syarat retur, penukaran, atau garansi. Siapkan kode pesanan dan jelaskan masalahnya. Kelayakan dan batas waktunya mengikuti kebijakan toko."
+    "title": "Retur, penukaran, dan garansi",
+    "terms": ["retur", "garansi", "refund", "kembali barang", "tukar", "barang rusak", "patah", "salah kirim", "klaim"],
+    "answer": "Syarat retur, penukaran, dan garansi perlu dikonfirmasi ke toko lewat WhatsApp di +62 812-7500-1979. Siapkan kode pesanan, foto barang, dan penjelasan masalahnya."
+  },
+  {
+    "id": "akun",
+    "title": "Akun dan kata sandi",
+    "terms": ["lupa password", "lupa kata sandi", "ganti password", "daftar akun", "buat akun", "login", "kode otp"],
+    "answer": "Buat akun lewat menu Daftar. Kalau lupa kata sandi, pilih Lupa Kata Sandi di halaman masuk, lalu masukkan kode OTP yang dikirim ke email."
+  },
+  {
+    "id": "privasi-foto",
+    "title": "Privasi foto wajah dan resep",
+    "terms": ["foto disimpan", "data disimpan", "privasi", "foto aman", "data aman"],
+    "answer": "Foto wajah untuk Face Match dan foto resep hanya diproses sementara dan tidak disimpan di server toko. Angka resep disimpan bersama pesanan untuk pembuatan lensa."
   }
 ]

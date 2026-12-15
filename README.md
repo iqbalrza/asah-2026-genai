@@ -52,7 +52,7 @@ samples/faces/            3 foto uji + expected.json (dari DS)
 samples/prescriptions/    60 foto resep SINTETIS + labels.json
 scripts/                  cek model, generator dataset, evaluasi & tuning OCR
 reports/                  hasil evaluasi OCR
-tests/                    pytest (36 tes)
+tests/                    pytest (85 tes)
 docs/                     serah terima DS + kode asli DS
 ```
 
@@ -89,7 +89,7 @@ Tanpa `GROQ_API_KEY`, OCR memakai engine lokal, penjelasan frame memakai templat
 | POST | `/v1/frames/recommend` | JSON `{shape}` atau `{probabilities}`, `explain` | `Recommendation` |
 | POST | `/v1/prescriptions/ocr` | `multipart: image`, `?engine=auto\|groq\|local` | `Prescription` |
 | POST | `/v1/try-on/asset` | `multipart: image` (foto frame tampak depan) | file `image/png` transparan |
-| POST | `/v1/chat` | JSON `{question}` atau `{question, product_id}` | `{answer, sources, mode}` |
+| POST | `/v1/chat` | JSON `{question, product_id?, products?, lenses?, shipping_cost?}` | `{answer, sources, mode}` |
 
 Gambar: JPG/PNG/WEBP, maksimal 8 MB, sisi terpendek minimal 160 px. Foto **tidak disimpan**.
 
@@ -252,11 +252,30 @@ Engine lokal per kelompok: kondisi scan 99,7% / foto 96,4% field acc. Tata letak
 
 Menurunkan ambang skor teks membuat token pendek (label R/L, angka buram) tidak terbuang. Pengaturan lain tidak memberi tambahan. Perbaikan parser yang ikut berpengaruh: normalisasi karakter lebar (`PD：67`), `0S`→`OS`, dan angka di area tabel tanpa header terdekat kini ditandai (sebelumnya dibuang diam-diam). Penyetelan dilakukan di data sintetis, jadi berisiko terlalu pas dengan data itu. Ulangi dengan `python scripts/tune_local_ocr.py` setelah ada foto asli.
 
-## Chatbot dan knowledge
+## Chatbot toko (RAG)
 
-`POST /v1/chat` menerima pertanyaan seperti `{"question":"Berapa harga FR-007?"}`. API mencari kecocokan kata dan frasa di FAQ serta katalog, lalu memberikan sumber dalam `sources`. Jika Groq tersedia, chatbot merangkai jawaban dari sumber yang ditemukan dan memeriksa ID sumber yang dikutip. Jika Groq gagal atau API key kosong, fakta dari sumber ditampilkan langsung. Jika informasi yang dicari belum ditemukan, chatbot meminta pertanyaan yang lebih spesifik. Untuk pertanyaan lanjutan seperti “Bahannya apa?”, frontend bisa ikut mengirim `product_id` dari sumber jawaban sebelumnya.
+`POST /v1/chat` dipanggil backend toko, bukan langsung dari browser. Backend mengirim pertanyaan beserta data toko saat itu, jadi harga dan stok di jawaban selalu sama dengan katalog:
 
-Knowledge awal mencakup Face Match, ukuran frame, Virtual Try-On, unggah resep, pemesanan, pengiriman, dan retur. Ganti [FAQ bawaan](app/chat/knowledge.id.json) lewat `CHAT_KNOWLEDGE_PATH` dan [katalog demo](app/frames/catalog.sample.json) lewat `CATALOG_PATH`. Format FAQ berupa daftar objek `id`, `title`, `terms` (kata/frasa pencarian), dan `answer`. Ganti data kebijakan dengan informasi dari toko saat sudah tersedia. Katalog demo ditandai dalam jawaban dan sumbernya. Saat Groq aktif, teks pertanyaan dan potongan sumber dikirim ke Groq.
+```json
+{
+  "question": "Ada frame titanium di bawah 700 ribu?",
+  "product_id": null,
+  "products": [{"id": "samudra-round-gold", "name": "Samudra Round Gold", "style": "round", "price": 650000,
+                "material": "Titanium Murni", "color": "Gold", "face_shapes": ["Persegi"], "in_stock": true}],
+  "lenses": [{"id": "blue_light", "name": "Anti-Radiasi Blue Light", "price": 180000, "starting_price": 330000}],
+  "shipping_cost": 20000
+}
+```
+
+Cara kerjanya:
+
+1. **Pahami pertanyaan** ([`language.py`](app/chat/language.py)): imbuhan ("ongkirnya"), sinonim ("muka", "hitam"), salah ketik ringan, batas harga ("budget 500rb"), dan bentuk wajah.
+2. **Cari sumber** ([`service.py`](app/chat/service.py)): nama, warna, bahan, gaya, kategori, dan harga frame; lensa; serta [panduan toko](app/chat/knowledge.id.json). Saran bentuk wajah memakai aturan yang sama dengan Face Match.
+3. **Rangkai jawaban**: Groq menulis dari sumber yang ditemukan. Jika pencarian tidak menemukan apa pun, Groq memilih dari seluruh panduan. Jawaban yang mengutip sumber tidak dikenal atau menyebut harga yang tidak ada di sumber diganti dengan teks sumbernya.
+
+`mode` berisi `groq`, `knowledge` (teks sumber, saat Groq mati atau jawabannya ditolak), atau `clarification` (sapaan atau informasi tidak ada). Untuk pertanyaan lanjutan seperti "Bahannya apa?", kirim `product_id` dari sumber jawaban sebelumnya. Tanpa `products`, dipakai katalog contoh dan jawabannya diberi keterangan demo.
+
+Isi panduan diambil dari halaman website toko (footer, ketentuan layanan, FAQ lensa). Aturan retur dan garansi belum ada, jadi pembeli diarahkan ke WhatsApp. Ubah isinya di `knowledge.id.json` atau lewat `CHAT_KNOWLEDGE_PATH`; formatnya daftar `id`, `title`, `terms` (kata atau frasa pencarian), dan `answer`. Saat Groq aktif, pertanyaan dan potongan sumber dikirim ke Groq.
 
 ## 8. Checklist Gen AI
 
