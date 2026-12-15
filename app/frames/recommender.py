@@ -10,10 +10,26 @@ sendiri (rekomendasi tim DS), peluang bentuk itu = 1.
 import json
 from pathlib import Path
 
+from pydantic import BaseModel, ConfigDict, Field
+
 from .. import groq
 from ..errors import AppError, InvalidRequestError
+from ..schemas import EyeShape, FitProfile, NoseBridge, NoseShape
 
 SHAPES = ["Heart", "Oblong", "Oval", "Round", "Square"]
+FIT_LABELS = {
+    "nose_shape": "bentuk hidung",
+    "eye_shape": "bentuk mata",
+    "nose_bridge": "profil pangkal hidung",
+}
+
+
+class FitTags(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    nose_shape: list[NoseShape] = Field(default_factory=list)
+    eye_shape: list[EyeShape] = Field(default_factory=list)
+    nose_bridge: list[NoseBridge] = Field(default_factory=list)
 
 EXPLAIN_SYSTEM = (
     "Kamu adalah pramuniaga ramah di toko kacamata UMKM di Indonesia. "
@@ -29,8 +45,11 @@ class FrameRecommender:
         self.rules = json.loads(Path(rules_path).read_text(encoding="utf-8"))
         self.style_names: dict[str, str] = self.rules["styles"]
         self.catalog: list[dict] = []
+        self.catalog_is_demo = False
         if catalog_path and Path(catalog_path).exists():
-            self.catalog = json.loads(Path(catalog_path).read_text(encoding="utf-8"))["products"]
+            catalog = json.loads(Path(catalog_path).read_text(encoding="utf-8"))
+            self.catalog = catalog["products"]
+            self.catalog_is_demo = catalog.get("is_demo", False)
         self._validate()
 
     def _validate(self) -> None:
@@ -41,6 +60,22 @@ class FrameRecommender:
             unknown = set(r["scores"]) - set(self.style_names)
             if unknown:
                 raise ValueError(f"Gaya tidak dikenal di aturan {shape}: {sorted(unknown)}")
+        for product in self.catalog:
+            if "fit_tags" in product:
+                FitTags.model_validate(product["fit_tags"])
+
+    def _rank_products(self, style_scores: dict[str, float], profile: dict[str, str]) -> list[dict]:
+        ranked = []
+        for product in self.catalog:
+            style_score = style_scores.get(product["style"], 0)
+            if style_score <= 0:
+                continue
+            tags = product.get("fit_tags", {})
+            matched = [field for field, value in profile.items() if value in tags.get(field, [])]
+            different = [field for field in profile if tags.get(field) and field not in matched]
+            rank = (len(different), -len(matched), -style_score, product["price"])
+            ranked.append((rank, {**product, "fit_match": {"matched": matched, "different": different}}))
+        return [product for _, product in sorted(ranked, key=lambda item: item[0])]
 
     @staticmethod
     def _normalize_probs(shape: str | None, probabilities: dict[str, float] | None) -> dict[str, float]:
@@ -65,6 +100,7 @@ class FrameRecommender:
         top_k_styles: int = 3,
         max_products: int = 6,
         explain: bool = False,
+        fit_profile: FitProfile | None = None,
     ) -> dict:
         probs = self._normalize_probs(shape, probabilities)
         main_shape = max(probs, key=probs.get)
@@ -82,6 +118,9 @@ class FrameRecommender:
             (p for p in self.catalog if p["style"] in rec_set),
             key=lambda p: (-rec_set[p["style"]], p["price"]),
         )[:max_products]
+        profile = fit_profile.model_dump(exclude_none=True) if fit_profile else {}
+        if profile:
+            products = self._rank_products(style_scores, profile)[:max_products]
 
         result = {
             "based_on": {"shape": main_shape, "probabilities": {k: round(v, 3) for k, v in probs.items()}},
@@ -95,6 +134,8 @@ class FrameRecommender:
             "explanation_source": None,
             "rules_version": self.rules["version"],
         }
+        if profile:
+            result["based_on"]["fit_profile"] = profile
         if explain:
             result["explanation"], result["explanation_source"] = self._explain(main_shape, result)
         return result
@@ -108,12 +149,18 @@ class FrameRecommender:
             f"Untuk wajah {shape}, Kak bisa coba frame {styles}. {result['reason']} "
             "Ini hanya saran ya Kak, silakan pilih yang paling nyaman."
         )
+        profile = result["based_on"].get("fit_profile", {})
+        if profile:
+            attributes = ", ".join(FIT_LABELS[field] for field in profile)
+            fallback += f" Urutan produk juga mempertimbangkan label katalog untuk {attributes}."
         if not groq.is_configured():
             return fallback, "template"
         prompt = (
             f"Bentuk wajah: {shape}\nGaya frame yang disarankan: {styles}\n"
             f"Sebaiknya dihindari: {avoid}\nAlasan umum: {result['reason']}"
         )
+        if profile:
+            prompt += f"\nUrutan produk juga memakai label katalog untuk {attributes}. Ini panduan gaya dan pemilihan frame."
         try:
             return groq.generate(prompt, system=EXPLAIN_SYSTEM, temperature=0.6), "groq"
         except AppError:

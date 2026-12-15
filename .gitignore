@@ -5,3 +5,4 @@ __pycache__/
 .venv/
 venv/
 reports/ocr_eval_*.json
+models/face_landmarker.task

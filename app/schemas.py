@@ -7,6 +7,9 @@ from pydantic import BaseModel, Field
 from .prescription.schema import Prescription
 
 Shape = Literal["Heart", "Oblong", "Oval", "Round", "Square"]
+NoseShape = Literal["triangular", "rounded", "straight"]
+EyeShape = Literal["round", "almond"]
+NoseBridge = Literal["low", "standard"]
 
 
 class ShapeScore(BaseModel):
@@ -27,14 +30,26 @@ class FaceShapeResult(BaseModel):
     warnings: list[str] = Field(description="no_face, multiple_faces, face_too_small")
 
 
+class FitProfile(BaseModel):
+    model_config = {"extra": "forbid"}
+
+    nose_shape: NoseShape | None = Field(None, description="Bentuk hidung pilihan pembeli.")
+    eye_shape: EyeShape | None = Field(None, description="Bentuk mata pilihan pembeli.")
+    nose_bridge: NoseBridge | None = Field(None, description="Profil pangkal hidung pilihan pembeli.")
+
+
 class RecommendRequest(BaseModel):
     shape: Shape | None = Field(None, description="Bentuk wajah pilihan pembeli (prioritas utama)")
     probabilities: dict[str, float] | None = Field(None, description="Probabilitas dari /v1/face-shape")
     top_k_styles: int = Field(3, ge=1, le=6)
     max_products: int = Field(6, ge=0, le=30)
     explain: bool = Field(False, description="Buat penjelasan dengan Groq (fallback template)")
+    fit_profile: FitProfile | None = Field(None, description="Atribut tambahan untuk mengurutkan produk.")
 
-    model_config = {"json_schema_extra": {"examples": [{"shape": "Round", "explain": True}]}}
+    model_config = {"json_schema_extra": {"examples": [
+        {"shape": "Round", "explain": True},
+        {"shape": "Oval", "fit_profile": {"nose_shape": "triangular", "eye_shape": "almond", "nose_bridge": "low"}},
+    ]}}
 
 
 class StyleItem(BaseModel):
@@ -54,11 +69,17 @@ class Recommendation(BaseModel):
     rules_version: str
 
 
+class FitAnalysis(BaseModel):
+    profile: FitProfile | None = Field(description="Perkiraan dari foto yang dapat dikoreksi pembeli.")
+    warnings: list[str] = Field(default_factory=list)
+
+
 class FaceMatchResult(BaseModel):
     face_shape: FaceShapeResult
     recommendation: Recommendation | None = Field(
         description="null jika wajah tidak terdeteksi; frontend tetap bisa memanggil /v1/frames/recommend dengan pilihan pembeli"
     )
+    fit_analysis: FitAnalysis
 
 
 class ErrorBody(BaseModel):

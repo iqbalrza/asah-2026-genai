@@ -1,9 +1,11 @@
 # Asah 2026 · Gen AI — Layanan AI untuk UMKM Toko Kacamata
 
-REST API (FastAPI) dengan dua fitur untuk toko kacamata online:
+REST API (FastAPI) untuk toko kacamata online.
 
-1. **Face Match**: pembeli mengunggah foto wajah, sistem memprediksi bentuk wajah lalu menyarankan gaya frame dan produk dari katalog.
+1. **Face Match**: saran gaya frame dari bentuk wajah, dengan bentuk hidung dan mata sebagai atribut tambahan untuk mengurutkan produk.
 2. **OCR resep kacamata**: pembeli memotret resep dari dokter mata/optometris, sistem membaca SPH, CYL, AXIS, ADD, dan PD untuk mata kanan dan kiri secara otomatis.
+3. **Aset Virtual Try-On**: toko mengubah foto frame tampak depan menjadi PNG transparan.
+4. **Chatbot toko**: jawaban dengan rujukan katalog dan panduan toko, memakai Groq jika tersedia.
 
 > Bagian Gen AI dari tim Nexolution. Model bentuk wajah dibuat tim Data Science (Ryan). Serah terimanya ada di [`docs/serah-terima-model-bentuk-wajah.md`](docs/serah-terima-model-bentuk-wajah.md).
 
@@ -40,7 +42,9 @@ app/
   images.py               validasi & pembukaan gambar unggahan
   groq.py                 pembungkus Groq API (timeout, kuota, error)
   face_shape/predictor.py model bentuk wajah (resep DS tidak diubah)
+  face_shape/attributes.py  estimasi bentuk hidung dan mata dari landmark wajah
   frames/                 aturan rekomendasi + katalog contoh + recommender
+  chat/                   pencarian katalog, FAQ, dan jawaban dengan sumber
   prescription/           skema & validasi resep, engine OCR, parser, service
   try_on/cutout.py        foto frame -> PNG transparan untuk Virtual Try-On
 models/                   model .keras (DS) + detektor wajah .tflite
@@ -58,6 +62,7 @@ docs/                     serah terima DS + kode asli DS
 python -m venv .venv && source .venv/bin/activate      # Python 3.13
 pip install -r requirements-dev.txt
 cp .env.example .env                                     # isi GROQ_API_KEY (opsional)
+python scripts/download_face_landmarker.py               # model landmark untuk deteksi atribut
 python scripts/check_faceshape.py                        # cek model sama dengan hasil DS
 uvicorn app.main:app --reload --port 8000
 ```
@@ -72,7 +77,7 @@ docker build -t asah-genai .
 docker run -p 8000:8000 --env-file .env asah-genai
 ```
 
-Tanpa `GROQ_API_KEY` semua fitur tetap jalan: OCR memakai engine lokal dan penjelasan frame memakai template.
+Tanpa `GROQ_API_KEY`, OCR memakai engine lokal, penjelasan frame memakai template, dan chatbot menjawab langsung dari sumber yang ditemukan.
 
 ## 5. Kontrak API (untuk tim Full-stack)
 
@@ -84,6 +89,7 @@ Tanpa `GROQ_API_KEY` semua fitur tetap jalan: OCR memakai engine lokal dan penje
 | POST | `/v1/frames/recommend` | JSON `{shape}` atau `{probabilities}`, `explain` | `Recommendation` |
 | POST | `/v1/prescriptions/ocr` | `multipart: image`, `?engine=auto\|groq\|local` | `Prescription` |
 | POST | `/v1/try-on/asset` | `multipart: image` (foto frame tampak depan) | file `image/png` transparan |
+| POST | `/v1/chat` | JSON `{question}` atau `{question, product_id}` | `{answer, sources, mode}` |
 
 Gambar: JPG/PNG/WEBP, maksimal 8 MB, sisi terpendek minimal 160 px. Foto **tidak disimpan**.
 
@@ -136,6 +142,7 @@ Foto yang cocok: tepat dari depan, latar polos yang warnanya berbeda dari frame,
 **Aturan tampilan untuk frontend**
 
 - `display` (Face Match): `single` tampilkan 1 bentuk, `top2` tampilkan 2 kemungkinan, `retake` sarankan foto ulang. Pembeli **selalu** bisa memilih bentuk wajah sendiri, lalu panggil `/v1/frames/recommend` dengan `{"shape": "<pilihan>"}`.
+- `fit_analysis.profile` (Face Match) berisi atribut yang diperkirakan dari foto. Nilai kosong disertai alasan di `warnings`. Baca `recommendation.based_on.fit_profile` untuk atribut yang akhirnya dipakai, termasuk koreksi pembeli.
 - `needs_review = true` (resep): sorot field yang disebut di `warnings` dan minta konfirmasi sebelum lanjut checkout.
 
 **Format error (semua endpoint)**
@@ -173,6 +180,21 @@ MobileNetV2 fine-tune, 5 kelas (Heart, Oblong, Oval, Round, Square). Preprocessi
 
 ### Rekomendasi frame
 Skor tiap gaya frame = Σ probabilitas(bentuk) × skor aturan(bentuk, gaya), dengan skor 2 sangat cocok, 1 cocok, 0 netral, -1 hindari. Hasil model yang ragu (mis. Heart 0,84 / Oval 0,06) otomatis condong ke gaya yang aman untuk kedua kemungkinan. Aturan ada di [`app/frames/frame_rules.json`](app/frames/frame_rules.json) dan **bersifat sementara** (panduan stylist umum). File ini tinggal diganti dengan tabel dari tim DS setelah disetujui pemilik toko, tanpa mengubah kode. Katalog `catalog.sample.json` berisi produk fiktif.
+
+### Profil hidung dan mata
+
+`POST /v1/face-match` menggunakan MediaPipe Face Landmarker untuk membaca titik hidung dan kelopak dari foto frontal satu wajah. Rasio lebar memberi label visual sementara `triangular`, `rounded`, atau `straight` untuk hidung, dan `almond` atau `round` untuk mata. Jika foto kurang jelas, titik wajah gagal terbaca, atau label meragukan, atribut yang bersangkutan dilewati. Model diunduh dari [aset resmi MediaPipe](https://github.com/google-ai-edge/mediapipe-samples-web/blob/main/src/tasks/face-landmarker.ts) dengan checksum tetap. Foto dan titik wajah diproses di server.
+
+Koreksi lewat query `nose_shape` atau `eye_shape` pada unggahan foto. `nose_bridge` (`low` atau `standard`) diisi pembeli. Frontend juga bisa mengirim profil tanpa foto ke `POST /v1/frames/recommend`:
+
+```json
+{
+  "shape": "Oval",
+  "fit_profile": {"nose_shape": "triangular", "eye_shape": "almond", "nose_bridge": "low"}
+}
+```
+
+Toko dapat memberi beberapa nilai per atribut pada `fit_tags` suatu produk. Dengan profil aktif, produk dari gaya berskor positif diurutkan berdasarkan lebih sedikit label yang berbeda, lebih banyak label yang cocok, skor gaya, lalu harga. Label kosong memberikan skor netral sehingga katalog lama tetap bisa digunakan. `fit_match.matched` dan `fit_match.different` menjelaskan label produk yang dibandingkan. Contoh label dan ambang pengukuran masih perlu divalidasi bersama toko dan tim Data Science. Atribut dari foto hanya untuk saran pemilihan frame.
 
 Fitur generatif (`explain=true`): Groq menulis penjelasan 2-3 kalimat dengan gaya bahasa toko ("Kak ..."). Prompt membatasinya agar tidak menyebut merek/harga atau membuat klaim kesehatan. Jika Groq tidak tersedia, dipakai template.
 
@@ -230,6 +252,12 @@ Engine lokal per kelompok: kondisi scan 99,7% / foto 96,4% field acc. Tata letak
 
 Menurunkan ambang skor teks membuat token pendek (label R/L, angka buram) tidak terbuang. Pengaturan lain tidak memberi tambahan. Perbaikan parser yang ikut berpengaruh: normalisasi karakter lebar (`PD：67`), `0S`→`OS`, dan angka di area tabel tanpa header terdekat kini ditandai (sebelumnya dibuang diam-diam). Penyetelan dilakukan di data sintetis, jadi berisiko terlalu pas dengan data itu. Ulangi dengan `python scripts/tune_local_ocr.py` setelah ada foto asli.
 
+## Chatbot dan knowledge
+
+`POST /v1/chat` menerima pertanyaan seperti `{"question":"Berapa harga FR-007?"}`. API mencari kecocokan kata dan frasa di FAQ serta katalog, lalu memberikan sumber dalam `sources`. Jika Groq tersedia, chatbot merangkai jawaban dari sumber yang ditemukan dan memeriksa ID sumber yang dikutip. Jika Groq gagal atau API key kosong, fakta dari sumber ditampilkan langsung. Jika informasi yang dicari belum ditemukan, chatbot meminta pertanyaan yang lebih spesifik. Untuk pertanyaan lanjutan seperti “Bahannya apa?”, frontend bisa ikut mengirim `product_id` dari sumber jawaban sebelumnya.
+
+Knowledge awal mencakup Face Match, ukuran frame, Virtual Try-On, unggah resep, pemesanan, pengiriman, dan retur. Ganti [FAQ bawaan](app/chat/knowledge.id.json) lewat `CHAT_KNOWLEDGE_PATH` dan [katalog demo](app/frames/catalog.sample.json) lewat `CATALOG_PATH`. Format FAQ berupa daftar objek `id`, `title`, `terms` (kata/frasa pencarian), dan `answer`. Ganti data kebijakan dengan informasi dari toko saat sudah tersedia. Katalog demo ditandai dalam jawaban dan sumbernya. Saat Groq aktif, teks pertanyaan dan potongan sumber dikirim ke Groq.
+
 ## 8. Checklist Gen AI
 
 **Main Quest**
@@ -252,7 +280,7 @@ Menurunkan ambang skor teks membuat token pendek (label R/L, angka buram) tidak 
 | Teknik peningkatan kinerja + pengaruhnya | ✅ | Penyetelan RapidOCR + perbaikan parser |
 | Uji dengan test set + metrik sesuai | ✅ | Field acc, exact match, silent error, latensi |
 | Model tambahan (mis. sentimen) | ⬜ | |
-| RAG / intent classifier | ⬜ | Bisa jadi chatbot CS toko (tanya produk → katalog) |
+| RAG / intent classifier | ✅ | `/v1/chat` mengambil sumber dari FAQ dan katalog untuk merangkai jawaban via Groq |
 | Prompt terstruktur (template, few-shot) | ✅ | Prompt OCR + prompt penjelasan |
 | Menolak di luar konteks + uji ≥10 pertanyaan | 🟡 | OCR menolak gambar bukan resep; uji 10 kasus belum dibuat |
 | Kontrak API disepakati | 🟡 | Draf di bagian 5, perlu disepakati dengan Full-stack |

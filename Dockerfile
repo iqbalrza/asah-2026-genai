@@ -8,6 +8,8 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
+COPY scripts/download_face_landmarker.py ./scripts/
+RUN python scripts/download_face_landmarker.py
 COPY app ./app
 COPY models ./models
 

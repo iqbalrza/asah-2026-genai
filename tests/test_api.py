@@ -4,6 +4,7 @@ import pytest
 
 from app.errors import AIUnavailableError
 from app.prescription.schema import EyeRx, PrescriptionExtract, validate
+from app.schemas import FitAnalysis, FitProfile
 from tests.conftest import FACES, RX
 
 EXPECTED = json.loads((FACES / "expected.json").read_text())
@@ -41,6 +42,32 @@ def test_face_match_returns_recommendation(client):
     styles = [s["style"] for s in body["recommendation"]["recommended_styles"]]
     assert "round" not in styles and styles  # wajah bulat tidak disarankan frame bulat
     assert body["recommendation"]["products"]
+
+
+def test_face_match_combines_detected_attributes_with_manual_override(client, monkeypatch):
+    from app.main import state
+
+    class Predictor:
+        def predict(self, _):
+            return FitAnalysis(profile=FitProfile(nose_shape="rounded", eye_shape="almond"))
+
+    monkeypatch.setitem(state, "face_attributes", Predictor())
+    r = post_image(
+        client, "/v1/face-match", (FACES / "IMG00192.jpg").read_bytes(), nose_shape="triangular",
+    )
+    assert r.status_code == 200
+    data = r.json()
+    assert data["fit_analysis"]["profile"]["nose_shape"] == "rounded"
+    assert data["recommendation"]["based_on"]["fit_profile"] == {"nose_shape": "triangular", "eye_shape": "almond"}
+    assert data["recommendation"]["products"][0]["id"] == "FR-002"
+
+
+def test_face_match_with_no_face_does_not_classify_attributes(client, jpeg_bytes):
+    response = post_image(client, "/v1/face-match", jpeg_bytes())
+    assert response.status_code == 200
+    data = response.json()
+    assert data["fit_analysis"] == {"profile": None, "warnings": ["no_face"]}
+    assert data["recommendation"] is None
 
 
 # --------------------------------------------------------------------------- input tidak valid
@@ -101,6 +128,51 @@ def test_recommend_requires_input(client):
 def test_recommend_unknown_shape(client):
     r = client.post("/v1/frames/recommend", json={"shape": "Triangle"})
     assert r.status_code == 422
+
+
+def test_recommend_ranks_catalog_matches_even_outside_top_styles(client):
+    r = client.post("/v1/frames/recommend", json={
+        "shape": "Oval", "top_k_styles": 1, "max_products": 1,
+        "fit_profile": {"nose_shape": "rounded", "eye_shape": "round", "nose_bridge": "standard"},
+    })
+    assert r.status_code == 200
+    body = r.json()
+    assert body["recommended_styles"][0]["style"] == "rectangle"
+    assert body["products"][0]["id"] == "FR-007"
+    assert body["products"][0]["fit_match"]["matched"] == ["nose_shape", "eye_shape", "nose_bridge"]
+
+
+def test_chat_grounds_product_answer_and_supports_follow_up(client):
+    r = client.post("/v1/chat", json={"question": "Berapa harga FR-007?"})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["mode"] == "knowledge"
+    assert "Rp160.000" in body["answer"] and "katalog demo" in body["answer"]
+    assert [source["id"] for source in body["sources"]] == ["product:FR-007"]
+    follow_up = client.post("/v1/chat", json={
+        "question": "Bahannya apa?", "product_id": body["sources"][0]["product_id"],
+    })
+    assert "TR90" in follow_up.json()["answer"]
+
+
+def test_chat_retrieves_guide_and_handles_out_of_scope_question(client):
+    guide = client.post("/v1/chat", json={"question": "Kak, berapa ongkir ke Bandung?"}).json()
+    assert guide["sources"][0]["id"] == "guide:pengiriman"
+    unrelated = client.post("/v1/chat", json={"question": "Berapa lama merebus telur?"}).json()
+    assert unrelated["mode"] == "clarification" and unrelated["sources"] == []
+
+
+def test_chat_falls_back_when_groq_cites_unknown_source(client, monkeypatch):
+    from app import groq
+    from app.chat.service import GeneratedAnswer
+
+    monkeypatch.setattr(groq, "is_configured", lambda: True)
+    monkeypatch.setattr(groq, "generate", lambda *args, **kwargs: GeneratedAnswer(
+        answer="Diskon 80 persen", source_ids=["product:unknown"],
+    ))
+    body = client.post("/v1/chat", json={"question": "Berapa harga FR-007?"}).json()
+    assert body["mode"] == "knowledge"
+    assert "Rp160.000" in body["answer"] and "80 persen" not in body["answer"]
 
 
 # --------------------------------------------------------------------------- OCR resep

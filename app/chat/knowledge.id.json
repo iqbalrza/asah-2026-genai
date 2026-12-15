@@ -1,0 +1,50 @@
+[
+  {
+    "id": "katalog",
+    "title": "Cara mencari produk di katalog",
+    "terms": ["katalog", "daftar frame", "pilihan frame", "harga kacamata", "cari frame", "nama produk", "kode produk", "bahan frame", "material frame"],
+    "answer": "Kak bisa menyebut nama, kode, gaya, atau bahan frame yang dicari. Untuk cek harga produk tertentu, sebut kodenya, misalnya FR-007. Harga di katalog merujuk pada frame yang tercantum."
+  },
+  {
+    "id": "face-match",
+    "title": "Cara memperoleh saran frame",
+    "terms": ["face match", "bentuk wajah", "wajah bulat", "wajah oval", "wajah kotak", "wajah panjang", "kepala oval", "bentuk hidung", "hidung segitiga", "mata almond", "mata bulat", "pilih frame", "rekomendasi frame", "frame cocok"],
+    "answer": "Gunakan Face Match dengan foto wajah menghadap kamera. Bentuk wajah membantu memilih gaya frame. Jika titik wajah terbaca, perkiraan bentuk hidung dan mata membantu mengurutkan produk berlabel. Kak bisa mengoreksi hasil dan memilih frame yang paling nyaman."
+  },
+  {
+    "id": "ukuran-frame",
+    "title": "Panduan membandingkan ukuran frame",
+    "terms": ["ukuran frame", "ukuran kacamata", "lebar frame", "lebar lensa", "ukuran bridge", "panjang tangkai", "ukuran tangkai", "angka di tangkai"],
+    "answer": "Kalau sudah punya kacamata yang nyaman, catat ukuran yang tertera di tangkainya, seperti lebar lensa, lebar bridge, dan panjang tangkai. Bandingkan dengan spesifikasi produk yang diminati. Jika ukuran produk belum tercantum, minta admin toko mengonfirmasi."
+  },
+  {
+    "id": "virtual-try-on",
+    "title": "Melihat tampilan frame dengan Virtual Try-On",
+    "terms": ["virtual try on", "try on", "coba virtual", "coba kacamata online", "simulasi frame"],
+    "answer": "Virtual Try-On membantu Kak melihat perkiraan tampilan frame. Untuk membuat asetnya, toko menggunakan foto frame tampak depan dengan latar polos dan ruang kosong di sekeliling frame. Cek spesifikasi ukurannya sebelum membeli."
+  },
+  {
+    "id": "unggah-resep",
+    "title": "Unggah dan konfirmasi resep kacamata",
+    "terms": ["ocr", "ocr resep", "resep kacamata", "foto resep", "unggah resep", "input resep", "konfirmasi resep"],
+    "answer": "Gunakan foto resep yang jelas dan memuat seluruh tabel. OCR dapat membantu mengisi kolom SPH, CYL, AXIS, ADD, dan PD yang terbaca. Cocokkan hasil dengan resep asli dan konfirmasikan sebelum memesan lensa."
+  },
+  {
+    "id": "pemesanan",
+    "title": "Ketersediaan dan pemesanan",
+    "terms": ["stok", "ready stock", "ketersediaan", "cara pesan", "cara beli", "checkout", "pembayaran", "status pesanan", "nomor pesanan"],
+    "answer": "Untuk konfirmasi stok, metode pembayaran, atau status pesanan, hubungi admin melalui kanal resmi toko. Sebut kode frame untuk pertanyaan stok dan rujukan pesanan untuk pertanyaan tentang pembelian."
+  },
+  {
+    "id": "pengiriman",
+    "title": "Konfirmasi pengiriman",
+    "terms": ["pengiriman", "ongkir", "biaya kirim", "berapa lama sampai", "estimasi sampai", "resi", "kurir", "ekspedisi", "cod"],
+    "answer": "Konfirmasikan ongkir, estimasi tiba, kurir, dan ketersediaan COD dengan admin toko. Untuk cek estimasi, sebut kota tujuan dan produk yang Kak minati. Jika pesanan sudah dikirim, minta nomor resinya melalui kanal resmi toko."
+  },
+  {
+    "id": "retur",
+    "title": "Konfirmasi retur, penukaran, dan garansi",
+    "terms": ["retur", "garansi", "refund", "pengembalian", "tukar frame", "tukar barang", "barang rusak", "salah pesanan"],
+    "answer": "Hubungi admin toko untuk mengonfirmasi syarat retur, penukaran, atau garansi. Siapkan kode pesanan dan jelaskan masalahnya. Kelayakan dan batas waktunya mengikuti kebijakan toko."
+  }
+]

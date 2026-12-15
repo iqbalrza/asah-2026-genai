@@ -33,6 +33,8 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libgl1 libglib2.0-0 libegl1 libgles2
       - name: Pasang dependensi Python
         run: pip install -r requirements-dev.txt
+      - name: Siapkan model landmark wajah
+        run: python scripts/download_face_landmarker.py
       - name: Cek model sama dengan hasil tim Data Science
         run: python scripts/check_faceshape.py
       - name: Pytest

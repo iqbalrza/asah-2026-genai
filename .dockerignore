@@ -4,5 +4,8 @@ samples
 reports
 tests
 docs
-scripts
+scripts/*
+!scripts/download_face_landmarker.py
+models/face_landmarker.task
+.venv
 __pycache__

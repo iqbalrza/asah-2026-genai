@@ -14,10 +14,12 @@ class Settings(BaseSettings):
     # Model bentuk wajah (dari tim Data Science)
     faceshape_model_path: Path = ROOT / "models" / "faceshape_mnv2_finetune_20261203.keras"
     face_detector_path: Path = ROOT / "models" / "blaze_face_short_range.tflite"
+    face_landmarker_path: Path = ROOT / "models" / "face_landmarker.task"
 
     # Aturan rekomendasi frame & katalog (bisa diganti file dari tim DS / pemilik toko)
     frame_rules_path: Path = ROOT / "app" / "frames" / "frame_rules.json"
     catalog_path: Path = ROOT / "app" / "frames" / "catalog.sample.json"
+    chat_knowledge_path: Path = ROOT / "app" / "chat" / "knowledge.id.json"
 
     # Batas input gambar
     max_upload_mb: float = 8.0
